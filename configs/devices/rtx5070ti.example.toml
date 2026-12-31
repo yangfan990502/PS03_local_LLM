@@ -27,3 +27,12 @@ allowed_bind_hosts = ["127.0.0.1", "::1"]
 
 [paths]
 model_root = "."
+
+[build]
+# Planning values only. Do not build this profile in the current round.
+cuda_devel = "nvidia/cuda:12.8.1-devel-ubuntu22.04"
+cuda_runtime = "nvidia/cuda:12.8.1-runtime-ubuntu22.04"
+cuda_devel_digest = ""
+cuda_runtime_digest = ""
+llama_commit = "4f9c6e7bfd87267bc80fee13132d0c6227ccf247"
+jobs = 8

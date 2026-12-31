@@ -12,6 +12,7 @@ chat_template = "default"
 reasoning_effort = ""
 pass_reasoning = true
 parallel = 4
+kv_unified = true
 extra_args = []
 
 [files]
@@ -33,3 +34,12 @@ cache_type_v = "f16"
 [sampling]
 temperature = 0.6
 top_p = 0.95
+
+[resources]
+min_vram_mib = 32000
+budget_kind = "measured-conservative"
+budget_context = 16384
+budget_parallel = 4
+budget_cache_type_k = "f16"
+budget_cache_type_v = "f16"
+notes = "Conservative preflight budget from the 2026-12-31 RTX 4090 load. Not the measured peak."
