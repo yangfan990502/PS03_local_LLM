@@ -3,4 +3,12 @@ models
 **/*.parts
 cuda
 **/.git
+!**/.ps03-commit
 **/__pycache__
+benchmarks
+logs
+.venv
+docs
+tests
+configs
+src

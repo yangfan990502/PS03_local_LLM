@@ -1,0 +1,36 @@
+# RTX 4090 workstation profile. Paths are relative to the repository root.
+# This is the only device profile verified in V2.0.
+# Default image is the NVIDIA CUDA 13.2.1 build verified in V2 regression.
+# Roll back with: --image deepseek-locate/llama.cpp:server-cuda
+
+[device]
+name = "rtx4090"
+architecture = "x86_64"
+gpu = "RTX 4090"
+compute_capability = "8.9"
+cuda_arch = "89"
+cuda_version = "13.2"
+verified = true
+notes = "Verified on the local RTX 4090 workstation."
+
+[runtime]
+backend = "llama.cpp"
+image = "deepseek-locate/llama.cpp:server-cuda13.2-sm89"
+bind_host = "127.0.0.1"
+port = 8080
+gpu_request = "all"
+start_timeout_s = 180
+
+[security]
+allowed_bind_hosts = ["127.0.0.1", "::1"]
+
+[paths]
+model_root = "."
+
+[build]
+cuda_devel = "nvidia/cuda:13.2.1-devel-ubuntu22.04"
+cuda_runtime = "nvidia/cuda:13.2.1-runtime-ubuntu22.04"
+cuda_devel_digest = "sha256:3805e62773832c404db8785c63190aaba49bff02bb199b0d187ab897170c6cd1"
+cuda_runtime_digest = "sha256:f48aa5c157006835b67f43e77bea3dfe32a7d9a46eeb2de3f8af1b5a464d0334"
+llama_commit = "4f9c6e7bfd87267bc80fee13132d0c6227ccf247"
+jobs = 8

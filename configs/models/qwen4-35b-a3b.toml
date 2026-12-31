@@ -1,0 +1,56 @@
+[model]
+id = "qwen4-35b-a3b"
+name = "Qwen4-35B-A3B"
+source = "unsloth/Qwen4-35B-A3B-GGUF"
+revision = "main"
+quant = "UD-Q5_K_XL"
+context = 32768
+n_gpu_layers = 99
+flash_attn = true
+jinja = true
+chat_template = "jinja"
+reasoning_effort = "high"
+pass_reasoning = true
+parallel = 4
+kv_unified = true
+extra_args = []
+
+[files]
+dir = "qwen4-35b-a3b"
+paths = [
+    "Qwen4-35B-A3B-UD-Q5_K_XL-00001-of-00002.gguf",
+    "Qwen4-35B-A3B-UD-Q5_K_XL-00002-of-00002.gguf",
+]
+sizes = [27838636640, 15360344256]
+sha256 = [
+    "22db74d363c3e30d1c5d6aee2a73cecbf845cb4d072119bafe2b942cd26639a3",
+    "936673997e4764f046df6db5b59875c26b2b7cd0dfeb4e369458b02bb9c2f25e",
+]
+# These digests were measured locally during the 2026-12-31 baseline.
+# They are not an upstream published checksum.
+sha256_trusted = false
+
+[download]
+urls = [
+    "https://hf-mirror.com/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00001-of-00002.gguf",
+    "https://hf-mirror.com/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00002-of-00002.gguf",
+]
+
+[kv_cache]
+cache_type_k = "f16"
+cache_type_v = "f16"
+
+[sampling]
+temperature = 1.0
+top_p = 0.95
+top_k = 20
+min_p = 0.0
+
+[resources]
+min_vram_mib = 30000
+budget_kind = "measured-conservative"
+budget_context = 32768
+budget_parallel = 4
+budget_cache_type_k = "f16"
+budget_cache_type_v = "f16"
+notes = "Conservative preflight budget from the 2026-12-31 RTX 4090 load. The second shard is CPU-mapped."
