@@ -1,0 +1,26 @@
+# RTX 4090 workstation profile. Paths are relative to the repository root.
+# This is the only device profile verified in V2.0.
+
+[device]
+name = "rtx4090"
+architecture = "x86_64"
+gpu = "RTX 4090"
+compute_capability = "8.9"
+cuda_arch = "89"
+cuda_version = "13.2"
+verified = true
+notes = "Verified on the local RTX 4090 workstation."
+
+[runtime]
+backend = "llama.cpp"
+image = "deepseek-locate/llama.cpp:server-cuda"
+bind_host = "127.0.0.1"
+port = 8080
+gpu_request = "all"
+start_timeout_s = 180
+
+[security]
+allowed_bind_hosts = ["127.0.0.1", "::1"]
+
+[paths]
+model_root = "."

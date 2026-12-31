@@ -1,0 +1,29 @@
+# Template only. RTX 5070 Ti has not been verified in this round.
+# Do not treat these values as a compatibility claim.
+# CUDA architecture 120 is a planning value and still needs a real machine check.
+# Do not copy this file into an active profile until the GPU, driver, and image
+# have been measured on that machine.
+
+[device]
+name = "rtx5070ti"
+architecture = "x86_64"
+gpu = "RTX 5070 Ti"
+compute_capability = "unverified"
+cuda_arch = "120"
+cuda_version = "unverified"
+verified = false
+notes = "Unverified template. Not deployed in V2.0."
+
+[runtime]
+backend = "llama.cpp"
+image = "deepseek-locate/llama.cpp:server-cuda-sm120"
+bind_host = "127.0.0.1"
+port = 8080
+gpu_request = "all"
+start_timeout_s = 180
+
+[security]
+allowed_bind_hosts = ["127.0.0.1", "::1"]
+
+[paths]
+model_root = "."
