@@ -1,6 +1,6 @@
 import unittest
 
-from local_llm.benchmark import summarize
+from local_llm.benchmark import functional_tests, summarize
 
 
 class BenchmarkTests(unittest.TestCase):
@@ -28,6 +28,29 @@ class BenchmarkTests(unittest.TestCase):
         self.assertAlmostEqual(summary["prefill_tok_s"], 2100.0)
         self.assertTrue(summary["multi_turn_ok"])
         self.assertEqual(summary["peak_vram_mib"], 31100)
+
+    def test_json_requires_city_and_weather(self):
+        from local_llm.config import load_runtime
+        from unittest.mock import patch
+
+        cfg = load_runtime("rtx4090", "deepseek-r1-32b")
+
+        def fake_post(base_url, payload, timeout=180):
+            text = payload["messages"][0]["content"]
+            if "JSON" in text:
+                return {"choices": [{"message": {"content": "{\"city\":\"Paris\"}"}}]}
+            if "weather" in text.lower() or "Paris" in text:
+                return {"choices": [{"message": {"content": "no tool"}}]}
+            return {"choices": [{"message": {"content": "323 def add hello GPU"}}]}
+
+        with patch("local_llm.benchmark.post", side_effect=fake_post), patch(
+            "local_llm.benchmark.run_tool_test",
+            return_value={"status": "unverified"},
+        ):
+            results = functional_tests(cfg)
+        self.assertFalse(results["json"]["ok"])
+        self.assertTrue(results["json"]["city_ok"])
+        self.assertFalse(results["json"]["weather_ok"])
 
 
 if __name__ == "__main__":

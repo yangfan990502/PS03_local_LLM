@@ -79,59 +79,69 @@ def stream_reply(
             detail = response.read().decode("utf-8", errors="replace")
             raise ChatError(detail or f"服务返回 HTTP {response.status}")
         try:
-            for raw in response:
-                line = raw.decode("utf-8", errors="replace").strip()
-                if not line.startswith("data:"):
-                    continue
-                chunk = line[5:].strip()
-                if chunk == "[DONE]":
-                    saw_done = True
+            buffer = ""
+            while True:
+                raw = response.read(1024)
+                if not raw:
                     break
-                try:
-                    data = json.loads(chunk)
-                except json.JSONDecodeError:
-                    continue
-                if "error" in data:
-                    message = data["error"]
-                    if isinstance(message, dict):
-                        message = message.get("message", message)
-                    raise ChatError(str(message))
-                if isinstance(data.get("timings"), dict):
-                    timings = data["timings"]
-                choices = data.get("choices") or []
-                if not choices:
-                    continue
-                delta = choices[0].get("delta") or {}
-                piece = delta.get("reasoning_content")
-                if isinstance(piece, str) and piece:
-                    if first_token_s is None:
-                        first_token_s = time.time() - started
-                    reasoning.append(piece)
-                    if show_thinking:
-                        if not thinking_open:
-                            label = f"{DIM}思考{RESET}\n" if use_color else "思考\n"
-                            sys.stdout.write(label)
-                            thinking_open = True
-                        sys.stdout.write(f"{DIM}{piece}{RESET}" if use_color else piece)
-                        sys.stdout.flush()
-                piece = delta.get("content")
-                if isinstance(piece, str) and piece:
-                    if first_token_s is None:
-                        first_token_s = time.time() - started
-                    if first_content_s is None:
-                        first_content_s = time.time() - started
-                    if not content:
-                        piece = piece.lstrip("\n")
-                    if not piece:
+                buffer += raw.decode("utf-8", errors="replace")
+                while "\n" in buffer:
+                    line, buffer = buffer.split("\n", 1)
+                    line = line.strip()
+                    if not line.startswith("data:"):
                         continue
-                    content.append(piece)
-                    if thinking_open and not answer_open:
-                        sys.stdout.write("\n\n")
-                    if not answer_open:
-                        sys.stdout.write("回答\n")
-                        answer_open = True
-                    sys.stdout.write(piece)
-                    sys.stdout.flush()
+                    chunk = line[5:].strip()
+                    if chunk == "[DONE]":
+                        saw_done = True
+                        buffer = ""
+                        break
+                    try:
+                        data = json.loads(chunk)
+                    except json.JSONDecodeError:
+                        continue
+                    if "error" in data:
+                        message = data["error"]
+                        if isinstance(message, dict):
+                            message = message.get("message", message)
+                        raise ChatError(str(message))
+                    if isinstance(data.get("timings"), dict):
+                        timings = data["timings"]
+                    choices = data.get("choices") or []
+                    if not choices:
+                        continue
+                    delta = choices[0].get("delta") or {}
+                    piece = delta.get("reasoning_content")
+                    if isinstance(piece, str) and piece:
+                        if first_token_s is None:
+                            first_token_s = time.time() - started
+                        reasoning.append(piece)
+                        if show_thinking:
+                            if not thinking_open:
+                                label = f"{DIM}思考{RESET}\n" if use_color else "思考\n"
+                                sys.stdout.write(label)
+                                thinking_open = True
+                            sys.stdout.write(f"{DIM}{piece}{RESET}" if use_color else piece)
+                            sys.stdout.flush()
+                    piece = delta.get("content")
+                    if isinstance(piece, str) and piece:
+                        if first_token_s is None:
+                            first_token_s = time.time() - started
+                        if first_content_s is None:
+                            first_content_s = time.time() - started
+                        if not content:
+                            piece = piece.lstrip("\n")
+                        if not piece:
+                            continue
+                        content.append(piece)
+                        if thinking_open and not answer_open:
+                            sys.stdout.write("\n\n")
+                        if not answer_open:
+                            sys.stdout.write("回答\n")
+                            answer_open = True
+                        sys.stdout.write(piece)
+                        sys.stdout.flush()
+                if saw_done:
+                    break
         except (ConnectionError, TimeoutError, OSError) as exc:
             raise ChatError(f"服务中断：{exc}") from exc
 

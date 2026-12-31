@@ -13,12 +13,14 @@ integrity problems of the V1 scripts.
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
 import threading
 import time
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 
 from local_llm.config import ModelConfig, ModelFile
@@ -118,8 +120,12 @@ def download_file(item: ModelFile, verify_hash: bool = False, proxy: str | None 
         raise DownloadError(f"no download url for {item.path}")
     item.path.parent.mkdir(parents=True, exist_ok=True)
     partial = item.path.with_name(item.path.name + ".partial")
-    _download_ranges(item, partial, proxy=proxy)
-    _finalize(item, partial, verify_hash=verify_hash)
+    with download_lock(item.path):
+        if file_complete(item):
+            print(f"already complete: {item.path}", flush=True)
+            return
+        _download_ranges(item, partial, proxy=proxy)
+        _finalize(item, partial, verify_hash=verify_hash)
     print(f"done {item.path}", flush=True)
 
 
@@ -133,7 +139,22 @@ def _opener(proxy: str | None):
     return urllib.request.build_opener(handler)
 
 
-def _fetch_range(url: str, start: int, end: int, proxy: str | None) -> bytes:
+def _parse_content_range(header: str) -> tuple[int, int, int | None]:
+    if not header.lower().startswith("bytes "):
+        raise DownloadError(f"invalid Content-Range: {header}")
+    spec = header.split(" ", 1)[1]
+    range_part, _, total_part = spec.partition("/")
+    start_text, _, end_text = range_part.partition("-")
+    try:
+        start = int(start_text)
+        end = int(end_text)
+    except ValueError as exc:
+        raise DownloadError(f"invalid Content-Range: {header}") from exc
+    total = None if total_part in {"", "*"} else int(total_part)
+    return start, end, total
+
+
+def _fetch_range(url: str, start: int, end: int, proxy: str | None, expected_size: int) -> tuple[bytes, str]:
     request = urllib.request.Request(
         url,
         headers={"Range": f"bytes={start}-{end}", "User-Agent": USER_AGENT},
@@ -141,10 +162,19 @@ def _fetch_range(url: str, start: int, end: int, proxy: str | None) -> bytes:
     with _opener(proxy).open(request, timeout=180) as response:
         if getattr(response, "status", None) != 206:
             raise DownloadError(f"expected 206, got {getattr(response, 'status', None)}")
+        content_range = response.headers.get("Content-Range", "")
+        got_start, got_end, total = _parse_content_range(content_range)
+        if got_start != start or got_end != end:
+            raise DownloadError(
+                f"Content-Range {content_range} does not match requested bytes={start}-{end}"
+            )
+        if total is not None and total != expected_size:
+            raise DownloadError(f"Content-Range total {total} != expected size {expected_size}")
+        etag = response.headers.get("ETag", "")
         data = response.read()
     if len(data) != end - start + 1:
         raise DownloadError(f"short read {len(data)} != {end - start + 1}")
-    return data
+    return data, etag
 
 
 def _state_paths(partial: Path) -> tuple[Path, Path]:
@@ -172,6 +202,8 @@ def load_state(item: ModelFile, partial: Path) -> bytearray:
         raise DownloadError(f"download state is corrupt: {state_path}") from exc
     if payload.get("url") != item.url or int(payload.get("size", -1)) != item.size:
         raise DownloadError(f"download state does not match {item.path.name}")
+    if item.revision and payload.get("revision") not in {None, "", item.revision}:
+        raise DownloadError(f"download revision changed for {item.path.name}")
     done = payload.get("done")
     if not isinstance(done, list) or len(done) != nparts:
         raise DownloadError(f"download state length mismatch: {state_path}")
@@ -193,12 +225,29 @@ def save_state(item: ModelFile, partial: Path, done: bytearray) -> None:
         "size": item.size,
         "chunk": CHUNK,
         "path": str(item.path),
+        "revision": item.revision,
         "done": list(done),
     })
 
 
+@contextmanager
+def download_lock(path: Path):
+    lock_path = path.with_name(path.name + ".lock")
+    handle = lock_path.open("a+")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        yield
+    finally:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        handle.close()
+
+
 def _download_ranges(item: ModelFile, partial: Path, proxy: str | None) -> None:
     size = item.size
+    state_path, _ = _state_paths(partial)
+    if partial.exists() and not state_path.is_file():
+        # A leftover partial without state cannot be trusted.
+        partial.unlink()
     if not partial.exists() or partial.stat().st_size != size:
         with partial.open("wb") as handle:
             handle.truncate(size)
@@ -220,7 +269,7 @@ def _download_ranges(item: ModelFile, partial: Path, proxy: str | None) -> None:
             last_error = None
             for attempt in range(MAX_CHUNK_ATTEMPTS):
                 try:
-                    data = _fetch_range(item.url, start, end, proxy)
+                    data, _etag = _fetch_range(item.url, start, end, proxy, size)
                     with partial.open("r+b") as handle:
                         handle.seek(start)
                         handle.write(data)

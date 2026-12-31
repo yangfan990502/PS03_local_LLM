@@ -132,6 +132,41 @@ class DownloaderTests(unittest.TestCase):
                 download_file(item)
             self.assertFalse(path.exists())
 
+    def test_bad_content_range_is_rejected(self):
+        original = RangeHandler.do_GET
+
+        def bad_range(handler):
+            header = handler.headers.get("Range", "")
+            start_text, end_text = header.split("=", 1)[1].split("-", 1)
+            start = int(start_text)
+            end = int(end_text)
+            data = PAYLOAD[start : end + 1]
+            handler.send_response(206)
+            handler.send_header("Content-Range", f"bytes {start}-{end - 1}/{len(PAYLOAD)}")
+            handler.send_header("Content-Length", str(len(data)))
+            handler.end_headers()
+            handler.wfile.write(data)
+
+        RangeHandler.do_GET = bad_range
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "model.gguf"
+                item = ModelFile(path=path, size=len(PAYLOAD), sha256="", url=self.url)
+                with self.assertRaises(DownloadError):
+                    download_file(item)
+                self.assertFalse(path.exists())
+        finally:
+            RangeHandler.do_GET = original
+
+    def test_partial_without_state_is_restarted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "model.gguf"
+            partial = path.with_name(path.name + ".partial")
+            partial.write_bytes(b"\x00" * len(PAYLOAD))
+            item = ModelFile(path=path, size=len(PAYLOAD), sha256="", url=self.url)
+            download_file(item)
+            self.assertEqual(path.read_bytes(), PAYLOAD)
+
     def test_trusted_hash_mismatch_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "model.gguf"

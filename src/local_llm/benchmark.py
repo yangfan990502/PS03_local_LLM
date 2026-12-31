@@ -127,21 +127,27 @@ def stream_ttft(base_url: str, payload: dict, timeout: float = 180) -> dict:
 
 
 def sampling_of(cfg: RuntimeConfig) -> dict:
-    payload = {"temperature": cfg.model.temperature, "top_p": cfg.model.top_p}
-    if cfg.model.top_k is not None:
-        payload["top_k"] = cfg.model.top_k
-    if cfg.model.min_p is not None:
-        payload["min_p"] = cfg.model.min_p
+    payload = {
+        "model": cfg.model.id,
+        "temperature": cfg.temperature,
+        "top_p": cfg.top_p,
+    }
+    if cfg.top_k is not None:
+        payload["top_k"] = cfg.top_k
+    if cfg.min_p is not None:
+        payload["min_p"] = cfg.min_p
     return payload
 
 
 def one_suite(cfg: RuntimeConfig, tag: str) -> dict:
     sampling = sampling_of(cfg)
+    model_field = {"model": cfg.model.id}
     question = {
         "messages": [{"role": "user", "content": FIXED_QUESTION}],
         "max_tokens": 256,
         "cache_prompt": False,
         **sampling,
+        **model_field,
     }
     fixed = stream_ttft(cfg.base_url, question)
     length = post(cfg.base_url, {
@@ -149,18 +155,21 @@ def one_suite(cfg: RuntimeConfig, tag: str) -> dict:
         "max_tokens": 128,
         "cache_prompt": False,
         **sampling,
+        **model_field,
     })
     prefill = post(cfg.base_url, {
         "messages": [{"role": "user", "content": prefill_text(tag)}],
         "max_tokens": 16,
         "cache_prompt": False,
         **sampling,
+        **model_field,
     })
     first = post(cfg.base_url, {
         "messages": [{"role": "user", "content": MULTI_TURN_FIRST}],
         "max_tokens": 256,
         "cache_prompt": False,
         **sampling,
+        **model_field,
     })
     first_msg = first["choices"][0]["message"]
     assistant = {"role": "assistant", "content": first_msg.get("content") or ""}
@@ -175,6 +184,7 @@ def one_suite(cfg: RuntimeConfig, tag: str) -> dict:
         "max_tokens": 512,
         "cache_prompt": False,
         **sampling,
+        **model_field,
     })
     usage = length.get("usage") or {}
     timings = length.get("timings") or {}
@@ -300,10 +310,15 @@ def functional_tests(cfg: RuntimeConfig) -> dict:
         parsed = json.loads(json_text[start_idx : end_idx + 1]) if start_idx >= 0 and end_idx > start_idx else None
     except json.JSONDecodeError:
         parsed = None
+    city_ok = isinstance(parsed, dict) and str(parsed.get("city", "")).lower() == "paris"
+    weather_ok = isinstance(parsed, dict) and bool(str(parsed.get("weather", "")).strip())
     results["json"] = {
-        "ok": isinstance(parsed, dict) and "city" in parsed,
+        "ok": city_ok and weather_ok,
+        "city_ok": city_ok,
+        "weather_ok": weather_ok,
         "preview": json_text[:160],
         "parsed": parsed,
+        "raw": json_text,
     }
 
     results["tools"] = run_tool_test(cfg, sampling)
@@ -394,9 +409,12 @@ def environment(cfg: RuntimeConfig) -> dict:
         "context": cfg.context,
         "kv_cache": {"cache_type_k": cfg.model.cache_type_k, "cache_type_v": cfg.model.cache_type_v},
         "n_gpu_layers": cfg.n_gpu_layers,
+        "parallel": cfg.parallel,
+        "kv_unified": cfg.kv_unified,
         "offload_log": offload,
         "memory": mem,
         "effective": cfg.effective(),
+        "llama_args": cfg.llama_args(),
     }
 
 
@@ -441,7 +459,7 @@ def run_benchmark(cfg: RuntimeConfig, runs: int = 3, keep_running: bool = False,
     env["load_s"] = load_s
     warmup = one_suite(cfg, "warmup")
     formal = [one_suite(cfg, f"run{i}") for i in range(1, runs + 1)]
-    functional_result = functional_tests(cfg) if functional else {"status": "skipped"}
+    functional_result = functional_tests(cfg) if functional else {"status": "unverified", "detail": "functional tests skipped"}
     result = {
         "device": cfg.device.name,
         "model": cfg.model.id,
