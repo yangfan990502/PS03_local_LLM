@@ -9,6 +9,7 @@ FROM ${CUDA_DEVEL} AS build
 
 ARG CUDA_ARCH=89
 ARG LLAMA_COMMIT=4f9c6e7bfd87267bc80fee13132d0c6227ccf247
+ARG BUILD_JOBS=8
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -23,6 +24,7 @@ RUN unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY \
 WORKDIR /src
 COPY llama.cpp/ /src/
 
+RUN test -f /src/.ps03-commit && test "$(tr -d '[:space:]' < /src/.ps03-commit)" = "${LLAMA_COMMIT}"
 RUN cmake -B build \
         -DGGML_CUDA=ON \
         -DGGML_NATIVE=OFF \
@@ -32,7 +34,7 @@ RUN cmake -B build \
         -DGGML_BACKEND_DL=OFF \
         -DBUILD_SHARED_LIBS=OFF \
         -DGGML_CUDA_NCCL=OFF \
-    && cmake --build build --config Release -j 8 --target llama-server llama-cli
+    && cmake --build build --config Release -j ${BUILD_JOBS} --target llama-server llama-cli
 
 FROM ${CUDA_RUNTIME}
 
