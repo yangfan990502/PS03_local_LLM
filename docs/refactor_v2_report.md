@@ -81,8 +81,10 @@ V1 脚本仍然保留。
 | `b784b6c` | 保留旧镜像，新增独立 NVIDIA 13.2 构建 |
 | `094d751` | 统一 CLI、运行检查、聊天和 benchmark |
 | `d8df5df` | 部署文档、回归记录和回滚说明 |
+| `faeab3f` | 把阶段性提交写入交付报告 |
+| `d24505f` | 纳入被 `models/` 忽略规则挡住的模型配置 |
 
-没有向 `main` 合并，也没有推送。
+分支已推送到 `origin/refactor/v2-multi-device-runtime`。没有向 `main` 合并。
 
 ## 7. 单元测试结果
 
