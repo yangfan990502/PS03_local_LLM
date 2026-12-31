@@ -4,3 +4,10 @@ models
 cuda
 **/.git
 **/__pycache__
+benchmarks
+logs
+.venv
+docs
+tests
+configs
+src
