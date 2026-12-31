@@ -4,7 +4,7 @@
 *.gguf.partial
 *.gguf.partial.json
 *.parts
-models/
+/models/
 qwen4-35b-a3b/*.gguf
 
 # Upstream llama.cpp is fetched at a pinned commit, not vendored.
