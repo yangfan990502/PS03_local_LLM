@@ -28,7 +28,10 @@ def collect(device_name: str = "rtx4090") -> dict:
             capture_output=True,
         )
         report["nvidia_smi"] = smi.stdout.strip()
-        report["vram"] = gpu_memory()
+        try:
+            report["vram"] = gpu_memory()
+        except Exception as exc:  # noqa: BLE001 - doctor reports GPU query problems
+            report["vram_error"] = str(exc)
     try:
         device = load_device(device_name)
         report["device"] = {

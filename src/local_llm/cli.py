@@ -160,6 +160,7 @@ def dispatch(args: argparse.Namespace) -> int:
         print("stopped")
         return 0
 
+
     if args.command == "status":
         cfg = resolve_runtime(args.device, args.model, overrides_of(args)) if args.model else None
         print(json.dumps(status(cfg), ensure_ascii=False, indent=2))
