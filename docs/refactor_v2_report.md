@@ -181,3 +181,14 @@ OK
 | Qwen4 工具调用 | 是 | 是 |  |  |  |
 | DeepSeek JSON 输出 | 是 | 第三组通过 |  | 第二组失败 |  |
 | 合并到 main |  |  |  |  | 是 |
+
+## 16. RC 整改后的补充
+
+RC 审查后的逐项结果见 `docs/release/v2.0_rc_review.md`，回归见 `docs/release/v2.0_rc_regression.md`。
+
+- 4090 默认镜像改为 `deepseek-locate/llama.cpp:server-cuda13.2-sm89`。
+- 启动命令现在显式传入 `-np 4 --kv-unified -ctk f16 -ctv f16`，与该版 llama-server 的 auto 默认行为一致。
+- 容器归属只认 Docker labels。
+- 同条件 Qwen4 A/B decode 平均分别为 128.13 和 128.71 token/s。
+- MyEdge 已恢复到 `127.0.0.1:8000`，AGX 隧道和 Core 调用已复测。
+- 发布结论：CONDITIONAL GO。不合并 `main`。

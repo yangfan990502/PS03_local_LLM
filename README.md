@@ -7,7 +7,7 @@
 - DeepSeek-R1-Distill-Qwen-32B，Q6_K，上下文 16384
 - Qwen4-35B-A3B，UD-Q5_K_XL，上下文 32768，两个 GGUF 分片
 
-V1 实测基线见 [docs/baseline/rtx4090_v1.md](docs/baseline/rtx4090_v1.md)。V2 回归见 [docs/baseline/rtx4090_v2.md](docs/baseline/rtx4090_v2.md)。完整交付报告见 [docs/refactor_v2_report.md](docs/refactor_v2_report.md)。
+V1 实测基线见 [docs/baseline/rtx4090_v1.md](docs/baseline/rtx4090_v1.md)。V2 回归见 [docs/baseline/rtx4090_v2.md](docs/baseline/rtx4090_v2.md)。RC 整改见 [docs/release/v2.0_rc_review.md](docs/release/v2.0_rc_review.md)。完整交付报告见 [docs/refactor_v2_report.md](docs/refactor_v2_report.md)。
 
 ## 已验证与未验证
 
@@ -16,8 +16,8 @@ V1 实测基线见 [docs/baseline/rtx4090_v1.md](docs/baseline/rtx4090_v1.md)。
 | RTX 4090 | 已验证 |
 | RTX 5070 Ti | 只有配置模板，未验证 |
 | Jetson AGX | 本轮不涉及 |
-| 原有 CUDA 镜像 | 已验证 |
-| 新 NVIDIA CUDA 镜像 | 见交付报告中的实际构建结果 |
+| 原有 CUDA 镜像 | 保留为回滚选项 |
+| 新 NVIDIA CUDA 镜像 | 4090 默认镜像，已实测 |
 
 ## 使用
 
@@ -67,3 +67,6 @@ qwen4-35b-a3b/chat.sh
 - [V1 基线](docs/baseline/rtx4090_v1.md)
 - [V2 回归](docs/baseline/rtx4090_v2.md)
 - [V2 交付报告](docs/refactor_v2_report.md)
+- [RC 审查整改](docs/release/v2.0_rc_review.md)
+- [RC 回归](docs/release/v2.0_rc_regression.md)
+- [发布检查单](docs/release/v2.0_release_checklist.md)

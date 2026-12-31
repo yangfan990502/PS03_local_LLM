@@ -11,10 +11,14 @@ scripts/local-llm.sh logs --model deepseek-r1-32b
 
 生命周期状态：
 
-- `STOPPED`：没有运行中的本工程容器
-- `STARTING`：容器已启动，模型还在加载
-- `READY`：API 已就绪
+- `STOPPED`：没有对应的本工程容器，或容器已正常退出
+- `STARTING`：容器已启动，但 `/health` 还没有确认就绪
+- `READY`：`/health` 已确认 API 可用
+- `STOPPING`：只在 `stop` 执行期间出现，当前没有常驻管理进程持续观察它
 - `ERROR`：容器异常退出
+- `UNKNOWN`：Docker 不可用，或无法可靠判断容器状态
+
+容器在跑不等于 READY。
 
 ## 端口或显存不够
 
@@ -25,7 +29,7 @@ docker ps
 nvidia-smi
 ```
 
-不要停止无关容器。MyEdge 当前使用 `127.0.0.1:8000`，和 8080 不冲突，但它会占用大约 28 GB 显存。两个大模型不能同时装进这块 GPU。
+不要停止无关容器。PS03 只管理带 `ps03.local_llm=true` 标签的容器。同名但没有该标签的容器会直接报错，不会被删除。MyEdge 当前使用 `127.0.0.1:8000`，和 8080 不冲突，但它会占用大约 28 GB 显存。两个大模型不能同时装进这块 GPU。
 
 ## 下载失败
 
