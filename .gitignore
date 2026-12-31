@@ -1,0 +1,13 @@
+# Model weights stay on the machine. This repo records how they were deployed.
+*.gguf
+*.gguf.parts
+*.parts
+models/
+qwen4-35b-a3b/*.gguf
+
+# Upstream llama.cpp is fetched at a pinned commit, not vendored.
+llama.cpp/
+
+__pycache__/
+*.pyc
+.vscode/

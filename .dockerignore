@@ -1,0 +1,6 @@
+models
+**/*.gguf
+**/*.parts
+cuda
+**/.git
+**/__pycache__
